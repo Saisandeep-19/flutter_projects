@@ -1,0 +1,642 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const InstaPadApp());
+
+class UserModel {
+  final String id;
+  final String username;
+  final String avatarUrl;
+  final String bio;
+  UserModel({
+    required this.id,
+    required this.username,
+    required this.avatarUrl,
+    required this.bio,
+  });
+}
+
+class CommentModel {
+  final String id;
+  final String author;
+  final String text;
+  CommentModel({
+    required this.id,
+    required this.author,
+    required this.text,
+  });
+}
+
+class PostModel {
+  final String id;
+  final UserModel user;
+  final String imageUrl;
+  final String caption;
+  final String location;
+  final DateTime createdAt;
+  bool isLiked;
+  int likesCount;
+  final List<CommentModel> comments;
+  PostModel({
+    required this.id,
+    required this.user,
+    required this.imageUrl,
+    required this.caption,
+    required this.location,
+    required this.createdAt,
+    this.isLiked = false,
+    this.likesCount = 0,
+    List<CommentModel>? comments,
+  }) : comments = comments ?? [];
+}
+
+class InstaPadApp extends StatefulWidget {
+  const InstaPadApp({super.key});
+  @override
+  State<InstaPadApp> createState() => _InstaPadAppState();
+}
+
+class _InstaPadAppState extends State<InstaPadApp> {
+  late UserModel _user;
+  late List<PostModel> _posts;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = UserModel(
+      id: '1',
+      username: 'nature_lover',
+      avatarUrl:
+          'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=60',
+      bio: 'Capturing nature | Traveler | Dreamer',
+    );
+    _posts = List.generate(
+      6,
+      (i) => PostModel(
+        id: 'p$i',
+        user: _user,
+        imageUrl: 'https://picsum.photos/seed/p$i/1200/800',
+        caption: 'Beautiful moment $i',
+        location: 'City ${i + 1}',
+        createdAt: DateTime.now().subtract(Duration(hours: i * 2)),
+        likesCount: 10 + i,
+        comments: [
+          CommentModel(id: 'c${i}a', author: 'alice', text: 'Nice!'),
+          CommentModel(id: 'c${i}b', author: 'bob', text: 'Love it'),
+        ],
+      ),
+    );
+  }
+
+  void _toggleLike(String id) {
+    setState(() {
+      final post = _posts.firstWhere((p) => p.id == id);
+      post.isLiked = !post.isLiked;
+      post.likesCount += post.isLiked ? 1 : -1;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomeScreen(user: _user, posts: _posts, onToggleLike: _toggleLike),
+      const SearchScreen(),
+      ExploreScreen(images: _posts.map((e) => e.imageUrl).toList()),
+      const ActivityScreen(),
+      ProfileScreen(user: _user, posts: _posts, onToggleLike: _toggleLike),
+    ];
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Instagram',
+      theme: ThemeData(
+        primarySwatch: Colors.purple,
+        scaffoldBackgroundColor: const Color(0xFFFBF6F9),
+        appBarTheme: const AppBarTheme(elevation: 0, backgroundColor: Colors.white),
+      ),
+      home: Scaffold(
+        body: pages[_index],
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: _index,
+          onTap: (i) => setState(() => _index = i),
+          type: BottomNavigationBarType.fixed,
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+            BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+            BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
+            BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Activity'),
+            BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  final UserModel user;
+  final List<PostModel> posts;
+  final void Function(String) onToggleLike;
+  const HomeScreen({
+    super.key,
+    required this.user,
+    required this.posts,
+    required this.onToggleLike,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final stories = [
+      'https://picsum.photos/seed/s1/200/200',
+      'https://picsum.photos/seed/s2/200/200',
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=60',
+      'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=60',
+      'https://picsum.photos/seed/s5/200/200',
+      'https://picsum.photos/seed/s6/200/200',
+    ];
+    return SafeArea(
+      child: Scaffold(
+        body: Column(
+          children: [
+            Container(
+              height: kToolbarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: const [
+                  Icon(Icons.camera_alt_outlined),
+                  Expanded(
+                    child: Center(
+                      child: Text('Instagram',
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  Icon(Icons.send),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 120,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                scrollDirection: Axis.horizontal,
+                itemCount: stories.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) {
+                  return SizedBox(
+                    width: 86,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [Colors.orange, Colors.pink, Colors.purple],
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 30,
+                            backgroundImage: NetworkImage(stories[i]),
+                            backgroundColor: Colors.transparent,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 18,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'user',
+                              style: const TextStyle(fontSize: 14),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            const Divider(),
+            Expanded(
+              child: ListView.builder(
+                itemCount: posts.length,
+                itemBuilder: (_, i) => PostCard(post: posts[i], onToggleLike: onToggleLike),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PostCard extends StatefulWidget {
+  final PostModel post;
+  final void Function(String) onToggleLike;
+  const PostCard({
+    super.key,
+    required this.post,
+    required this.onToggleLike,
+  });
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  bool _showHeart = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _like() {
+    widget.onToggleLike(widget.post.id);
+    setState(() => _showHeart = true);
+    _ctrl.forward(from: 0).then((_) async {
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (mounted) setState(() => _showHeart = false);
+    });
+  }
+
+  void _openDetails() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostDetailsPage(post: widget.post, onToggleLike: widget.onToggleLike),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.post;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          leading: CircleAvatar(backgroundImage: NetworkImage(p.user.avatarUrl)),
+          title: Text(p.user.username, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(p.location, style: const TextStyle(fontSize: 12)),
+          trailing: IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
+        ),
+        GestureDetector(
+          onDoubleTap: _like,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Hero(
+                tag: 'post_${p.id}',
+                child: Image.network(
+                  p.imageUrl,
+                  width: double.infinity,
+                  height: 340,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              if (_showHeart)
+                ScaleTransition(
+                  scale: Tween(begin: 0.5, end: 1.2)
+                      .animate(CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut)),
+                  child: const Icon(Icons.favorite, color: Colors.white70, size: 110),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              IconButton(
+                  icon: Icon(p.isLiked ? Icons.favorite : Icons.favorite_border,
+                      color: p.isLiked ? Colors.red : null),
+                  onPressed: () => widget.onToggleLike(p.id)),
+              IconButton(icon: const Icon(Icons.comment_outlined), onPressed: _openDetails),
+              const Spacer(),
+              IconButton(icon: const Icon(Icons.bookmark_border), onPressed: () {}),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${p.likesCount} likes', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              RichText(
+                text: TextSpan(
+                  style: DefaultTextStyle.of(context).style,
+                  children: [
+                    TextSpan(
+                        text: p.user.username,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const TextSpan(text: ' '),
+                    TextSpan(text: p.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (p.comments.isNotEmpty)
+                Text('View all ${p.comments.length} comments',
+                    style: TextStyle(color: Colors.grey[600])),
+              const SizedBox(height: 6),
+              Text(_timeAgo(p.createdAt),
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inDays >= 1) return '${diff.inDays}d';
+    if (diff.inHours >= 1) return '${diff.inHours}h';
+    if (diff.inMinutes >= 1) return '${diff.inMinutes}m';
+    return 'now';
+  }
+}
+
+class PostDetailsPage extends StatefulWidget {
+  final PostModel post;
+  final void Function(String) onToggleLike;
+  const PostDetailsPage({super.key, required this.post, required this.onToggleLike});
+  @override
+  State<PostDetailsPage> createState() => _PostDetailsPageState();
+}
+
+class _PostDetailsPageState extends State<PostDetailsPage> {
+  final TextEditingController _commentCtrl = TextEditingController();
+
+  void _submitComment() {
+    final text = _commentCtrl.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      widget.post.comments
+          .add(CommentModel(id: 'c${widget.post.comments.length}', author: 'you', text: text));
+      _commentCtrl.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.post;
+    return Scaffold(
+      appBar: AppBar(title: Text(p.user.username)),
+      body: Column(
+        children: [
+          Expanded(
+            child: Hero(
+              tag: 'post_${p.id}',
+              child: Image.network(p.imageUrl,
+                  fit: BoxFit.contain, width: double.infinity, height: double.infinity),
+            ),
+          ),
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentCtrl,
+                    decoration: const InputDecoration(hintText: 'Add a comment'),
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.send), onPressed: _submitComment),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ExploreScreen extends StatelessWidget {
+  final List<String> images;
+  const ExploreScreen({super.key, required this.images});
+
+  @override
+  Widget build(BuildContext context) {
+    final crossCount = MediaQuery.of(context).size.width > 600 ? 3 : 2;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Explore')),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(8),
+        itemCount: images.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossCount,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemBuilder: (context, i) {
+          final url = images[i];
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(url, fit: BoxFit.cover),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ActivityScreen extends StatelessWidget {
+  const ActivityScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final sample = List.generate(10, (i) => {
+          'user': 'user_$i',
+          'text': i % 2 == 0 ? 'liked your photo' : 'started following you'
+        });
+    return Scaffold(
+      appBar: AppBar(title: const Text('Activity')),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(8),
+        itemCount: sample.length,
+        separatorBuilder: (_, __) => const Divider(),
+        itemBuilder: (_, i) {
+          final s = sample[i];
+          return ListTile(
+            leading: CircleAvatar(child: Text(s['user']!.substring(5))),
+            title: Text(s['user']!),
+            subtitle: Text(s['text']!),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatefulWidget {
+  final UserModel user;
+  final List<PostModel> posts;
+  final void Function(String) onToggleLike;
+  const ProfileScreen(
+      {super.key, required this.user, required this.posts, required this.onToggleLike});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _isFollowing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    return Scaffold(
+      appBar: AppBar(title: Text(user.username)),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            const SizedBox(height: 20),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  )
+                ],
+              ),
+              child: CircleAvatar(
+                radius: 54,
+                backgroundImage: NetworkImage(user.avatarUrl),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              user.username,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                user.bio,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _countColumn('1.2k', 'Followers'),
+                const SizedBox(width: 40),
+                _countColumn('350', 'Following'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isFollowing ? Colors.grey[300] : Colors.blue,
+                foregroundColor: _isFollowing ? Colors.black : Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () => setState(() => _isFollowing = !_isFollowing),
+              child: Text(_isFollowing ? 'Following' : 'Follow'),
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(8),
+              itemCount: widget.posts.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 6,
+                mainAxisSpacing: 6,
+              ),
+              itemBuilder: (_, i) => GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailsPage(
+                        post: widget.posts[i], onToggleLike: widget.onToggleLike),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.network(widget.posts[i].imageUrl, fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _countColumn(String value, String label) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: const TextStyle(color: Colors.grey)),
+      ],
+    );
+  }
+}
+
+class SearchScreen extends StatelessWidget {
+  const SearchScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const TextField(
+            decoration: InputDecoration(
+              hintText: 'Search',
+              border: InputBorder.none,
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
+        ),
+        body: GridView.builder(
+          padding: const EdgeInsets.all(12),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8),
+          itemCount: 30,
+          itemBuilder: (_, i) {
+            final url = 'https://picsum.photos/seed/srch$i/300/300';
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(url, fit: BoxFit.cover),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
